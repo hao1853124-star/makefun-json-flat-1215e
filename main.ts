@@ -24,9 +24,16 @@ const outDir = process.env.MAKEFUN_OUTPUT_DIR || '/output';
 const name = readdirSync(inDir).find((f) => f.endsWith('.in'));
 const rows = JSON.parse(readFileSync(join(inDir, name), 'utf8'));
 
-const NEEDS_QUOTE = /[",\n\r]/;
 function escapeCell(s) {
-  return NEEDS_QUOTE.test(s) ? '"' + s.replaceAll('"', '""') + '"' : s;
+  // Manual scan beats a regex test on the short strings that dominate:
+  // most cells need no quoting and return untouched after one pass.
+  for (let i = 0; i < s.length; i++) {
+    const c = s.charCodeAt(i);
+    if (c === 44 || c === 34 || c === 10 || c === 13) { // , " LF CR
+      return '"' + s.replaceAll('"', '""') + '"';
+    }
+  }
+  return s;
 }
 
 const colIndex = new Map(); // column name -> first-seen index
